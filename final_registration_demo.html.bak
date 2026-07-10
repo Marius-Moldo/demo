@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMU Klinikum — Mutterpass Registration (Demo)</title>
+<style>
+:root{
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;
+  --gray-400:#9ca3af;--gray-500:#6b7280;--gray-600:#4b5563;--gray-700:#374151;
+  --gray-800:#1f2937;--gray-900:#111827;
+  --em-50:#ecfdf5;--em-100:#d1fae5;--em-200:#a7f3d0;--em-300:#6ee7b7;--em-400:#34d399;
+  --em-500:#10b981;--em-600:#059669;--em-700:#047857;--em-900:#065f46;
+  --am-50:#fffbeb;--am-100:#fef3c7;--am-200:#fde68a;--am-300:#fcd34d;--am-500:#f59e0b;
+  --am-600:#d97706;--am-700:#b45309;
+  --red-500:#ef4444;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#0b1220;font-family:var(--font);overflow:hidden}
+
+/* ---- letterboxed stage ---- */
+#stage-wrap{position:fixed;inset:0}
+#stage{width:1440px;height:810px;background:#fff;border-radius:12px;overflow:hidden;
+  position:absolute;transform-origin:top left;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+
+/* fake browser chrome */
+.chrome{height:38px;background:#f1f3f5;border-bottom:1px solid #e3e6ea;display:flex;align-items:center;
+  gap:8px;padding:0 14px;flex:none}
+.chrome .dot{width:11px;height:11px;border-radius:50%}
+.chrome .r{background:#ff5f57}.chrome .y{background:#febc2e}.chrome .g{background:#28c840}
+.chrome .url{flex:1;margin-left:12px;background:#fff;border:1px solid #e3e6ea;border-radius:7px;height:24px;
+  display:flex;align-items:center;padding:0 12px;font-size:12px;color:var(--gray-500);max-width:560px}
+.chrome .url svg{width:12px;height:12px;margin-right:7px;color:var(--em-600)}
+
+/* viewport + scroll host */
+#viewport{position:relative;height:772px;overflow:hidden}
+#scroll{height:100%;overflow:hidden;position:relative;z-index:1;background:transparent}
+
+/* ===== fixed gradient background (covers whole viewport, does not scroll away) ===== */
+.bg{position:absolute;inset:0;z-index:0;transition:opacity .8s ease}
+.bg.preg{background:linear-gradient(135deg,#d1fae5 0%,#ecfdf5 45%,#ffffff 100%)}
+.bg.birth{background:linear-gradient(135deg,#fef3c7 0%,#fffbeb 45%,#ffffff 100%);opacity:0}
+body.afterbirth .bg.preg{opacity:0}
+body.afterbirth .bg.birth{opacity:1}
+
+/* ===== portal shell ===== */
+header.portal{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--gray-200);height:60px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 40px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--em-600),var(--em-500));
+  color:#fff;font-weight:800;font-size:11px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center}
+.brand .t1{font-size:16px;font-weight:800;color:var(--gray-900);line-height:1.05}
+.brand .t2{font-size:11.5px;color:var(--gray-500)}
+.hactions{display:flex;align-items:center;gap:12px}
+.lang{display:flex;align-items:center;gap:6px;border:1px solid var(--gray-200);border-radius:9999px;
+  padding:6px 12px;font-size:12px;color:var(--gray-600);font-weight:600;background:#fff}
+.lang svg{width:13px;height:13px;color:var(--gray-500)}
+.btn-login{display:flex;align-items:center;gap:7px;background:var(--em-600);color:#fff;border:none;
+  border-radius:9999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:var(--font)}
+.btn-login svg{width:14px;height:14px}
+
+.container{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:26px 24px 80px}
+
+/* ===== landing ===== */
+.h-center{text-align:center}
+.page-title{font-size:30px;font-weight:800;color:var(--gray-900);margin:8px 0 8px}
+.page-sub{font-size:14px;color:var(--gray-500);max-width:600px;margin:0 auto 22px;line-height:1.5}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--gray-200);border-radius:9999px;padding:5px;gap:4px;
+  margin-bottom:26px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.seg button{border:none;background:transparent;border-radius:9999px;padding:9px 20px;font-size:13.5px;font-weight:600;
+  color:var(--gray-500);display:flex;align-items:center;gap:8px;font-family:var(--font);cursor:pointer}
+.seg button svg{width:15px;height:15px}
+.seg button.on{background:var(--em-500);color:#fff}
+body.afterbirth .seg button.on.birth{background:var(--am-500);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.cards.two{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:18px;padding:22px;text-align:left;
+  box-shadow:0 2px 10px rgba(16,24,40,.05);transition:transform .3s,box-shadow .3s,border-color .3s}
+.card.hl{transform:translateY(-4px);box-shadow:0 16px 40px rgba(5,150,105,.18);border-color:var(--em-300)}
+.card .ic{width:40px;height:40px;border-radius:11px;background:var(--em-50);color:var(--em-600);
+  display:flex;align-items:center;justify-content:center;margin-bottom:34px}
+body.afterbirth .card .ic{background:var(--am-50);color:var(--am-600)}
+.card .ic svg{width:20px;height:20px}
+.card h3{font-size:16px;font-weight:700;color:var(--gray-900);margin:0 0 8px}
+.card p{font-size:12.5px;color:var(--gray-500);line-height:1.5;margin:0 0 16px}
+.card .open{font-size:13px;font-weight:600;color:var(--em-600);display:flex;align-items:center;gap:5px}
+body.afterbirth .card .open{color:var(--am-600)}
+.card .open svg{width:14px;height:14px}
+
+/* ===== back link ===== */
+.backlink{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--em-600);margin-bottom:6px}
+.backlink svg{width:15px;height:15px}
+body.afterbirth .backlink{color:var(--am-600)}
+
+/* ===== panel card generic ===== */
+.pcard{background:#fff;border:1px solid var(--gray-200);border-radius:18px;padding:22px 24px;
+  box-shadow:0 2px 10px rgba(16,24,40,.05);margin-bottom:18px}
+
+/* upload panel */
+.up-head{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+.up-head svg{width:22px;height:22px;color:var(--em-600)}
+.up-head h3{font-size:17px;font-weight:700;color:var(--gray-900);margin:0}
+.up-desc{font-size:12.5px;color:var(--gray-500);line-height:1.5;margin:0 0 16px}
+.btn-cam{width:100%;background:var(--em-600);color:#fff;border:none;border-radius:9999px;height:50px;
+  font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px;font-family:var(--font);
+  margin-bottom:14px}
+.btn-cam svg{width:17px;height:17px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px;max-height:0;overflow:hidden;transition:max-height .4s}
+.chips.show{max-height:120px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--em-50);border:1px solid var(--em-200);
+  border-radius:9px;padding:6px 10px;font-size:12px;color:var(--em-900);animation:fadeUp .35s ease}
+.chip img{width:18px;height:24px;object-fit:cover;border-radius:3px}
+.chip svg{width:13px;height:13px;color:var(--em-600)}
+.proc-row{display:flex;gap:12px;align-items:center}
+.btn-proc{background:var(--em-600);color:#fff;border:none;border-radius:9999px;padding:11px 22px;
+  font-size:13.5px;font-weight:600;font-family:var(--font);display:inline-flex;align-items:center;gap:9px}
+.btn-proc.disabled{background:var(--gray-200);color:var(--gray-400)}
+.btn-clear{background:transparent;border:none;color:var(--gray-500);font-size:13px;font-weight:600;font-family:var(--font)}
+.spinner{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.45);
+  border-top-color:#fff;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ocr-status{margin-top:14px;background:var(--em-50);border:1px solid var(--em-200);border-radius:12px;
+  padding:11px 14px;font-size:12.5px;color:var(--em-900);display:none;align-items:center;gap:9px}
+.ocr-status.show{display:flex;animation:fadeUp .35s ease}
+.ocr-status svg{width:16px;height:16px;color:var(--em-600);flex:none}
+
+/* progress */
+.prog{background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:16px 20px;margin-bottom:16px;
+  box-shadow:0 2px 10px rgba(16,24,40,.04)}
+.prog .top{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--gray-500);
+  text-transform:uppercase;letter-spacing:.06em}
+.prog .bar{height:7px;background:var(--gray-100);border-radius:9999px;margin:10px 0 6px;overflow:hidden}
+.prog .fill{height:100%;background:linear-gradient(90deg,var(--em-500),var(--em-400));width:0;border-radius:9999px;
+  transition:width 1s cubic-bezier(.4,0,.2,1)}
+.prog .pct{font-size:12px;font-weight:700;color:var(--em-600);text-align:right}
+
+/* tabs */
+.tabwrap{background:#fff;border:1px solid var(--gray-200);border-radius:18px;overflow:hidden;
+  box-shadow:0 2px 12px rgba(16,24,40,.05)}
+.tabbar{display:flex;border-bottom:1px solid var(--gray-200);padding:0 6px}
+.tab{flex:1;background:transparent;border:none;padding:15px 6px;font-size:13px;font-weight:600;color:var(--gray-500);
+  display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--font);border-bottom:2px solid transparent;
+  margin-bottom:-1px}
+.tab svg{width:15px;height:15px}
+.tab.active{color:var(--em-700);border-bottom-color:var(--em-600)}
+.tab .chk{width:14px;height:14px;color:var(--em-500)}
+.panels{padding:22px 26px 26px}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp .35s ease}
+.req-note{font-size:11px;color:var(--gray-400)}
+.req-note b{color:var(--red-500)}
+
+.sec-h{display:flex;align-items:center;gap:9px;margin:20px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--gray-100)}
+.sec-h:first-child{margin-top:8px}
+.sec-h svg{width:17px;height:17px;color:var(--em-600)}
+.sec-h h4{font-size:15px;font-weight:700;color:var(--gray-800);margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px 20px}
+.field{position:relative}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:6px}
+.field label .star{color:var(--red-500)}
+.inp{min-height:42px;border:1px solid var(--gray-200);border-radius:10px;padding:10px 13px;font-size:13.5px;
+  color:var(--gray-900);background:#fff;display:flex;align-items:center;position:relative}
+.inp .ph{color:var(--gray-400)}
+.inp.sel::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:2px solid var(--gray-400);
+  border-bottom:2px solid var(--gray-400);transform:translateY(-70%) rotate(45deg)}
+.inp.date{color:var(--gray-400);justify-content:space-between}
+.inp.date.filled{color:var(--gray-900)}
+.inp.date svg{width:15px;height:15px;color:var(--gray-400)}
+
+/* toggles */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--gray-200);
+  border-radius:12px;padding:13px 16px}
+.toggle-row .lbl{font-size:12.5px;color:var(--gray-700);font-weight:500;max-width:70%;line-height:1.35}
+.tgl-right{display:flex;align-items:center;gap:10px}
+.tgl-state{font-size:12px;font-weight:600;color:var(--gray-400)}
+.switch{width:42px;height:24px;border-radius:9999px;background:var(--gray-300);position:relative;transition:.25s;flex:none}
+.switch .knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s;
+  box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch.on{background:var(--em-500)}
+.switch.on .knob{left:21px}
+
+/* provider entry card */
+.entry{border:1px solid var(--gray-200);border-radius:14px;padding:16px 18px;margin-top:14px;position:relative;
+  display:none}
+.entry.show{display:block;animation:fadeUp .35s ease}
+.entry .eh{font-size:13px;font-weight:700;color:var(--em-700);margin-bottom:12px}
+.entry .trash{position:absolute;top:14px;right:16px;color:var(--gray-400)}
+.entry .trash svg{width:16px;height:16px}
+.addbtn{margin-top:14px;border:1.5px dashed var(--em-300);background:var(--em-50);color:var(--em-700);
+  border-radius:10px;padding:11px 18px;font-size:13px;font-weight:600;font-family:var(--font);
+  display:inline-flex;align-items:center;gap:8px}
+.addbtn svg{width:15px;height:15px}
+.hint{font-size:12px;color:var(--gray-500);line-height:1.5;margin:2px 0 4px}
+
+/* doctor cards */
+.docgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+.doccard{border:1px solid var(--gray-200);border-radius:14px;padding:16px 18px}
+.doccard .dh{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--gray-800);margin-bottom:14px}
+.doccard .dh svg{width:16px;height:16px;color:var(--em-600)}
+.doccard .field+.field{margin-top:12px}
+
+/* consent doc preview */
+.cdoc{border:1px solid var(--gray-200);border-radius:14px;padding:28px 34px;margin-top:8px;background:#fff}
+.cdoc h2{font-size:15px;font-weight:800;color:var(--gray-900);text-align:center;margin:0 0 4px;line-height:1.4}
+.cdoc .org{font-size:11.5px;color:var(--gray-500);text-align:center;margin-bottom:18px}
+.cdoc p{font-size:11.5px;color:var(--gray-700);line-height:1.6;margin:0 0 12px}
+.cdoc ul{margin:6px 0 12px;padding-left:20px}
+.cdoc li{font-size:11.5px;color:var(--gray-700);line-height:1.6;display:none}
+.cdoc li.show{display:list-item}
+.cdoc .sig-lines{display:flex;gap:30px;margin-top:26px}
+.cdoc .sig-lines .col{flex:1}
+.cdoc .sig-lines .line{border-top:1px solid var(--gray-400);padding-top:5px;font-size:10px;color:var(--gray-500)}
+.cdoc .sig-lines .val{font-size:11.5px;color:var(--gray-800);margin-bottom:3px}
+.sig-mini{height:26px;display:flex;align-items:flex-end}
+.sig-mini svg{height:32px;opacity:0;transition:opacity .4s}
+.sig-mini.show svg{opacity:1}
+
+/* buttons row */
+.btnrow{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+.btnrow.end{justify-content:flex-end;gap:14px}
+.btn-ghost{border:1px solid var(--gray-200);background:#fff;color:var(--gray-600);border-radius:9999px;
+  padding:11px 22px;font-size:13.5px;font-weight:600;font-family:var(--font);display:inline-flex;align-items:center;gap:8px}
+.btn-ghost svg{width:14px;height:14px}
+.btn-sign{border:1.5px solid var(--em-300);background:#fff;color:var(--em-700);border-radius:9999px;
+  padding:11px 22px;font-size:13.5px;font-weight:600;font-family:var(--font);display:inline-flex;align-items:center;gap:8px}
+.btn-sign.done{background:var(--em-600);color:#fff;border-color:var(--em-600)}
+.btn-sign svg{width:15px;height:15px}
+.btn-next{background:var(--em-600);color:#fff;border:none;border-radius:9999px;padding:11px 26px;
+  font-size:13.5px;font-weight:600;font-family:var(--font);display:inline-flex;align-items:center;gap:8px}
+.btn-next svg{width:14px;height:14px}
+.btn-submit{background:var(--em-600);color:#fff;border:none;border-radius:9999px;padding:13px 28px;
+  font-size:14px;font-weight:700;font-family:var(--font);display:inline-flex;align-items:center;gap:9px}
+.btn-submit svg{width:16px;height:16px}
+
+/* summary */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px 34px}
+.sum-sec .sh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gray-800);
+  padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--gray-100)}
+.sum-sec .sh svg{width:15px;height:15px;color:var(--em-600)}
+.sum-row{display:flex;font-size:12px;padding:3px 0;gap:10px}
+.sum-row .k{width:42%;color:var(--gray-500);flex:none}
+.sum-row .v{color:var(--gray-900);font-weight:600}
+.sum-entry{background:var(--em-50);border:1px solid var(--em-100);border-radius:8px;padding:8px 10px;
+  font-size:11.5px;color:var(--gray-700);margin-bottom:6px}
+.sum-cnt{font-size:11px;font-weight:700;color:var(--em-700);margin-bottom:6px}
+
+/* ===== scan overlay ===== */
+#scanov{position:absolute;inset:0;z-index:40;background:rgba(15,23,42,.35);display:none;
+  align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+#scanov.show{display:flex;animation:fadeUp .3s ease}
+.scan-card{width:330px;background:#fff;border-radius:18px;padding:30px;text-align:center;
+  box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.scan-anim{position:relative;height:110px;border-radius:12px;overflow:hidden;margin-bottom:20px;
+  background:var(--gray-50);border:1px solid var(--gray-100);display:flex;flex-direction:column;
+  justify-content:center;gap:9px;padding:0 26px}
+.scan-anim .ic{position:absolute;top:14px;left:0;right:0;display:flex;justify-content:center;color:var(--em-500)}
+.scan-anim .ic svg{width:22px;height:22px}
+.skel{height:8px;border-radius:9999px;background:var(--em-100)}
+.skel.w1{width:80%}.skel.w2{width:95%}.skel.w3{width:60%}
+.scan-anim .scanline{position:absolute;left:0;right:0;height:40px;top:-40%;
+  background:linear-gradient(180deg,rgba(16,185,129,0),rgba(16,185,129,.5),rgba(16,185,129,0));
+  box-shadow:0 0 18px rgba(16,185,129,.7);animation:scanmove 1.6s ease-in-out infinite}
+@keyframes scanmove{0%{top:-40%}100%{top:100%}}
+.scan-card h3{font-size:16px;font-weight:700;color:var(--em-700);margin:0 0 8px}
+.scan-card p{font-size:12px;color:var(--gray-500);line-height:1.5;margin:0}
+
+/* ===== signature modal ===== */
+#sigModal{position:absolute;inset:0;z-index:50;background:rgba(15,23,42,.4);display:none;
+  align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+#sigModal.show{display:flex;animation:fadeUp .25s ease}
+.sig-card{width:440px;background:#fff;border-radius:16px;padding:22px 24px;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.sig-card .sc-h{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.sig-card .sc-h svg{width:17px;height:17px;color:var(--em-600)}
+.sig-card .sc-h h3{font-size:15px;font-weight:700;color:var(--gray-900);margin:0}
+.sig-card .sc-x{margin-left:auto;color:var(--gray-400)}
+.sig-card .sc-x svg{width:15px;height:15px}
+.sig-card .sc-d{font-size:12px;color:var(--gray-500);margin:0 0 14px}
+.sig-pad{border:2px dashed var(--em-300);border-radius:12px;height:150px;background:#fff}
+.sig-pad svg{width:100%;height:100%}
+#sigPath{fill:none;stroke:var(--em-900);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sig-foot{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px}
+.sig-ok{font-size:12px;font-weight:600;color:var(--em-600);display:none;align-items:center;gap:6px}
+.sig-ok.show{display:flex}
+.sig-ok svg{width:14px;height:14px}
+.sig-del{border:1px solid var(--gray-200);background:#fff;color:var(--gray-500);border-radius:8px;padding:7px 14px;
+  font-size:12px;font-weight:600;font-family:var(--font);display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.sig-del svg{width:13px;height:13px}
+.sig-done{width:100%;margin-top:12px;background:var(--em-600);color:#fff;border:none;border-radius:9999px;
+  padding:12px;font-size:14px;font-weight:700;font-family:var(--font)}
+
+/* ===== pregnancy page ===== */
+.hero{background:#fff;border:1px solid var(--gray-200);border-radius:18px;padding:20px 24px;margin-bottom:18px;
+  box-shadow:0 2px 10px rgba(16,24,40,.05)}
+.hero .top{display:flex;align-items:center;justify-content:space-between}
+.hero .l{display:flex;align-items:center;gap:16px}
+.hero .fruit{width:56px;height:56px;border-radius:14px;background:var(--em-50);display:flex;align-items:center;
+  justify-content:center;font-size:30px}
+.hero .ssw{font-size:22px;font-weight:800;color:var(--gray-900);display:flex;align-items:center;gap:10px}
+.hero .tri{font-size:10px;font-weight:700;color:var(--em-700);background:var(--em-50);border-radius:9999px;
+  padding:3px 10px;letter-spacing:.03em}
+.hero .sub{font-size:12.5px;color:var(--gray-500);margin-top:3px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:34px;height:34px;border-radius:50%;border:1px solid var(--em-200);background:var(--em-50);
+  color:var(--em-700);font-size:18px;font-family:var(--font);display:flex;align-items:center;justify-content:center}
+.stepper .num{width:44px;height:34px;border:1px solid var(--gray-200);border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:15px;font-weight:700;color:var(--gray-800)}
+.hero .bar{height:7px;background:var(--gray-100);border-radius:9999px;margin-top:16px;overflow:hidden}
+.hero .bar .f{height:100%;width:35%;background:linear-gradient(90deg,var(--em-500),var(--em-400));border-radius:9999px}
+.tasklist-h{display:flex;align-items:center;gap:9px;margin:4px 0 14px}
+.tasklist-h svg{width:17px;height:17px;color:var(--em-600)}
+.tasklist-h h4{font-size:15px;font-weight:700;color:var(--gray-800);margin:0}
+.tasklist-h .sub{font-size:12px;color:var(--gray-500);margin-left:auto}
+.taskgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.taskcard{background:#fff;border:1px solid var(--gray-200);border-radius:14px;padding:15px;box-shadow:0 1px 4px rgba(16,24,40,.04)}
+.taskcard.hot{border-color:var(--em-300);box-shadow:0 8px 22px rgba(5,150,105,.14)}
+.taskcard .cat{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:700;
+  color:var(--gray-400);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.taskcard .cat .wk{background:var(--em-50);color:var(--em-700);border-radius:9999px;padding:2px 8px}
+.taskcard h5{font-size:13.5px;font-weight:700;color:var(--gray-800);margin:0 0 6px;line-height:1.3}
+.taskcard p{font-size:11.5px;color:var(--gray-500);line-height:1.45;margin:0 0 12px}
+.taskcard .tb{border:1px solid var(--gray-200);background:#fff;color:var(--gray-600);border-radius:9999px;
+  padding:6px 13px;font-size:11.5px;font-weight:600;font-family:var(--font);display:inline-flex;align-items:center;gap:6px}
+.taskcard .tb.book{border-color:var(--em-300);color:var(--em-700);background:var(--em-50)}
+.taskcard .tb svg{width:12px;height:12px}
+
+/* ===== kind page ===== */
+.kbook{background:var(--am-50);border:1px solid var(--am-200);border-radius:18px;padding:22px 24px;margin-bottom:22px}
+.kbook .kh{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+.kbook .kh svg{width:22px;height:22px;color:var(--am-600)}
+.kbook .kh h3{font-size:17px;font-weight:700;color:var(--gray-900);margin:0}
+.kbook p{font-size:12.5px;color:var(--gray-600);line-height:1.55;margin:0 0 14px}
+.kbook .term{display:inline-flex;align-items:center;gap:8px;background:var(--am-500);color:#fff;border-radius:9999px;
+  padding:7px 15px;font-size:12.5px;font-weight:700}
+.kbook .term svg{width:14px;height:14px}
+.utl{position:relative;padding-left:8px}
+.utl:before{content:"";position:absolute;left:22px;top:10px;bottom:10px;width:2px;background:var(--am-200)}
+.urow{display:flex;gap:16px;margin-bottom:14px;position:relative}
+.ubadge{width:44px;height:44px;border-radius:50%;background:var(--am-500);color:#fff;font-size:13px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex:none;z-index:1}
+.ucard{flex:1;background:#fff;border:1px solid var(--am-100);border-radius:14px;padding:14px 18px;
+  box-shadow:0 1px 4px rgba(180,83,9,.06)}
+.ucard .ut{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ucard .when{font-size:11px;font-weight:600;color:var(--am-700);background:var(--am-50);border-radius:9999px;padding:2px 10px;
+  display:inline-flex;align-items:center;gap:6px}
+.ucard .when svg{width:12px;height:12px}
+.ucard .date{font-size:11px;font-weight:600;color:var(--am-700);background:var(--am-50);border-radius:9999px;padding:2px 10px}
+.ucard h5{font-size:14px;font-weight:700;color:var(--gray-800);margin:0 0 5px}
+.ucard p{font-size:12px;color:var(--gray-500);line-height:1.45;margin:0}
+
+/* ===== toast ===== */
+#toast{position:absolute;right:22px;bottom:22px;z-index:55;background:#fff;border:1px solid var(--em-200);
+  border-left:4px solid var(--em-500);border-radius:12px;padding:13px 18px;font-size:13px;font-weight:600;
+  color:var(--gray-800);box-shadow:0 16px 40px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;
+  transform:translateY(80px);opacity:0;transition:.4s cubic-bezier(.2,.7,.3,1)}
+#toast.show{transform:none;opacity:1}
+#toast svg{width:17px;height:17px;color:var(--em-600)}
+
+/* ===== fake cursor + controls ===== */
+#cursor{position:absolute;z-index:70;width:22px;height:22px;left:0;top:0;pointer-events:none;
+  transition:transform 1s cubic-bezier(.5,.05,.2,1);transform:translate(720px,400px)}
+#cursor svg{width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+#cursor .ripple{position:absolute;left:-9px;top:-9px;width:40px;height:40px;border-radius:50%;
+  border:2px solid var(--em-500);opacity:0}
+#cursor.click .ripple{animation:ripple .5s ease-out}
+@keyframes ripple{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(1)}}
+#replay{position:absolute;bottom:14px;right:16px;z-index:80;display:flex;align-items:center;gap:8px;
+  background:rgba(17,24,39,.85);color:#fff;border:none;font-size:13px;font-weight:600;padding:9px 16px;
+  border-radius:9999px;cursor:pointer;opacity:0;transition:.3s;font-family:var(--font)}
+#replay.show{opacity:1}
+#replay svg{width:15px;height:15px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body class="preg-mode">
+<div id="stage-wrap">
+  <div id="stage">
+    <div class="chrome">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="url" id="url">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        schwangerschaftsportal.lmu-klinikum.de
+      </span>
+    </div>
+
+    <div id="viewport">
+      <!-- fixed gradient backdrop (never scrolls away) -->
+      <div class="bg preg"></div>
+      <div class="bg birth"></div>
+
+      <div id="scroll">
+        <!-- ===== header ===== -->
+        <header class="portal">
+          <div class="brand">
+            <div class="logo">LMU</div>
+            <div><div class="t1">LMU Klinikum</div><div class="t2" id="hsub">Schwangerschaftsportal</div></div>
+          </div>
+          <div class="hactions">
+            <div class="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/></svg> DE</div>
+            <button class="btn-login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg> Anmelden</button>
+          </div>
+        </header>
+
+        <!-- ===== LANDING ===== -->
+        <section id="landing" class="container h-center">
+          <h1 class="page-title">Willkommen im Schwangerschaftsportal</h1>
+          <p class="page-sub" id="landing-sub">Ihr Portal rund um die Geburt in der LMU Frauenklinik: Vereinbaren Sie einen Termin, registrieren Sie sich oder begleiten Sie Ihre Schwangerschaft Woche für Woche.</p>
+          <div class="seg">
+            <button class="on" id="seg-preg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.35-9-8.5C1.5 8.5 4 5 7.5 5c2 0 3.5 1.5 4.5 3 1-1.5 2.5-3 4.5-3C20 5 22.5 8.5 21 12.5 19 16.65 12 21 12 21z"/></svg> Schwangerschaft</button>
+            <button class="birth" id="seg-birth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Nach der Geburt</button>
+          </div>
+          <div class="cards" id="preg-cards">
+            <div class="card">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></div>
+              <h3>Terminvereinbarung</h3><p>Stellen Sie Ihre Anfrage zur Geburt in der LMU Frauenklinik. Wir melden uns telefonisch bei Ihnen.</p>
+              <div class="open">Öffnen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="card" id="card-reg">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></div>
+              <h3>Registrierung</h3><p>Füllen Sie die Schwangerenregistrierung aus, mit Mutterpass-Upload, Anamnese und Zusammenfassung.</p>
+              <div class="open">Öffnen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="card" id="card-preg">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg></div>
+              <h3>Ihre Schwangerschaft</h3><p>Verfolgen Sie Ihre Schwangerschaft Woche für Woche: Entwicklung, Meilensteine und Aufgaben.</p>
+              <div class="open">Öffnen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="card">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></div>
+              <h3>Ihre Befunde</h3><p>Befunde und Dokumente Ihrer Ärztinnen und Ärzte einsehen und herunterladen.</p>
+              <div class="open">Öffnen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+            </div>
+          </div>
+          <div class="cards two" id="birth-cards" style="display:none">
+            <div class="card">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></div>
+              <h3>Ihr Kind</h3><p>Die U-Untersuchungen (U1 bis U9) aus dem gelben Kinderuntersuchungsheft im Überblick.</p>
+              <div class="open">Öffnen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+            </div>
+            <div class="card">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
+              <h3>Ihre Befunde</h3><p>Befunde und Dokumente Ihrer Ärztinnen und Ärzte einsehen und herunterladen.</p>
+              <div class="open">Öffnen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== REGISTRATION ===== -->
+        <section id="registration" class="container" style="display:none">
+          <div class="backlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück zum Portal</div>
+          <div class="h-center">
+            <h1 class="page-title">Willkommen zur Registrierung</h1>
+            <p class="page-sub">Bitte füllen Sie die folgenden Angaben für Ihre Registrierung sorgfältig aus.</p>
+          </div>
+
+          <!-- upload panel -->
+          <div class="pcard" id="ocrCard">
+            <div class="up-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+              <h3>Mutterpass scannen</h3>
+            </div>
+            <p class="up-desc">Fotografieren Sie die Seiten Ihres Mutterpasses. Erkannte Angaben werden automatisch in das Formular übernommen. Bitte prüfen Sie alle Felder anschließend.</p>
+            <button class="btn-cam" id="btnCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Foto aufnehmen</button>
+            <div class="chips" id="chips"></div>
+            <div class="proc-row">
+              <button class="btn-proc disabled" id="btnProc"><span id="procTxt">Bilder verarbeiten (0)</span></button>
+              <button class="btn-clear">Alle entfernen</button>
+            </div>
+            <div class="ocr-status" id="ocrStatus">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>4 Seite(n) verarbeitet, 20 Feld(er) übernommen. Bitte alle Angaben sorgfältig prüfen.</span>
+            </div>
+          </div>
+
+          <!-- progress -->
+          <div class="prog">
+            <div class="top"><span>Fortschritt</span><span id="progStep">Schritt 1 von 5</span></div>
+            <div class="bar"><div class="fill" id="progFill"></div></div>
+            <div class="pct" id="progPct">0% abgeschlossen</div>
+          </div>
+
+          <!-- tabs -->
+          <div class="tabwrap">
+            <div class="tabbar">
+              <button class="tab active" data-tab="patientendaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Patientendaten <svg class="chk" data-chk="patientendaten" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></button>
+              <button class="tab" data-tab="anamnese"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h8M8 16h4"/></svg> Anamnese</button>
+              <button class="tab" data-tab="schwangerschaft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg> Schwangerschaft</button>
+              <button class="tab" data-tab="einverstaendnis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> Einverständnis</button>
+              <button class="tab" data-tab="zusammenfassung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Zusammenfassung</button>
+            </div>
+            <div class="panels">
+              <p class="req-note"><b>*</b> Pflichtfeld</p>
+
+              <!-- Patientendaten -->
+              <div class="panel active" data-panel="patientendaten">
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><h4>Persönliche Daten</h4></div>
+                <div class="grid2">
+                  <div class="field ocr"><label>Vorname <span class="star">*</span></label><div class="inp" data-fill="Maja"><span class="ph">Vorname</span></div></div>
+                  <div class="field"><label>Geburtsname</label><div class="inp"><span class="ph">Falls abweichend</span></div></div>
+                  <div class="field ocr"><label>Nachname <span class="star">*</span></label><div class="inp" data-fill="Schneider"><span class="ph">Nachname</span></div></div>
+                  <div class="field"><label>Titel</label><div class="inp"><span class="ph">z.B. Dr. med.</span></div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><h4>Weitere Angaben</h4></div>
+                <div class="grid2">
+                  <div class="field ocr"><label>Geburtsdatum <span class="star">*</span></label><div class="inp date" data-fill="08/14/1982"><span class="dv">mm/dd/yyyy</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div></div>
+                  <div class="field"><label>Nationalität</label><div class="inp"><span class="ph">z.B. Deutsch</span></div></div>
+                  <div class="field"><label>Muttersprache</label><div class="inp sel">Deutsch</div></div>
+                  <div class="field"><label>Übersetzer erforderlich</label><div style="display:flex;align-items:center;gap:10px;height:42px"><span class="switch"><span class="knob"></span></span><span class="tgl-state">Nein</span></div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><h4>Adresse</h4></div>
+                <div class="grid3">
+                  <div class="field" style="grid-column:span 2"><label>Straße</label><div class="inp"><span class="ph">Straße</span></div></div>
+                  <div class="field"><label>Hausnummer</label><div class="inp"><span class="ph">Nr.</span></div></div>
+                  <div class="field ocr"><label>PLZ</label><div class="inp" data-fill="80333"><span class="ph">12345</span></div></div>
+                  <div class="field ocr"><label>Ort</label><div class="inp" data-fill="München"><span class="ph">Stadt</span></div></div>
+                  <div class="field"><label>Land</label><div class="inp sel">Deutschland</div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><h4>Kontakt &amp; Erreichbarkeit</h4></div>
+                <div class="grid2">
+                  <div class="field"><label>Telefon</label><div class="inp"><span class="ph">+49 89 ...</span></div></div>
+                  <div class="field"><label>Mobil / Handy <span class="star">*</span></label><div class="inp" id="pd-mobile"><span class="ph">+49 123 456789</span></div></div>
+                  <div class="field"><label>Fax</label><div class="inp"><span class="ph">Fax</span></div></div>
+                  <div class="field"><label>E-Mail</label><div class="inp"><span class="ph">patientin@beispiel.de</span></div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><h4>Auskunftsberechtigung</h4></div>
+                <p class="hint">Folgende Personen dürfen Auskünfte über mich und mein Kind erhalten. Bitte fügen Sie pro Person einen Eintrag hinzu.</p>
+                <button class="addbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Berechtigte Person hinzufügen</button>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><h4>Weitere behandelnde Ärztinnen und Ärzte</h4></div>
+                <div class="docgrid">
+                  <div class="doccard">
+                    <div class="dh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Frauenarzt / Frauenärztin</div>
+                    <div class="field"><label>Name</label><div class="inp"><span class="ph">Name</span></div></div>
+                    <div class="field"><label>Adresse</label><div class="inp"><span class="ph">Adresse</span></div></div>
+                    <div class="field"><label>Telefon / Fax</label><div class="inp"><span class="ph">Telefon / Fax</span></div></div>
+                  </div>
+                  <div class="doccard" id="ha-card">
+                    <div class="dh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 2a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0V6a4 4 0 0 0-4-4zM6 20a6 6 0 0 1 12 0"/></svg> Hausarzt / Hausärztin</div>
+                    <div class="field"><label>Name</label><div class="inp" id="ha-name"><span class="ph">Name</span></div></div>
+                    <div class="field"><label>Adresse</label><div class="inp" id="ha-adr"><span class="ph">Adresse</span></div></div>
+                    <div class="field"><label>Telefon / Fax</label><div class="inp" id="ha-tel"><span class="ph">Telefon / Fax</span></div></div>
+                  </div>
+                </div>
+                <div class="btnrow end"><button class="btn-next" id="weiter-pd">Weiter <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+              </div>
+
+              <!-- Anamnese -->
+              <div class="panel" data-panel="anamnese">
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg><h4>Körpermaße &amp; Versicherung</h4></div>
+                <div class="grid3">
+                  <div class="field ocr"><label>Größe (cm)</label><div class="inp" data-fill="168"><span class="ph">cm</span></div></div>
+                  <div class="field ocr"><label>Gewicht (kg)</label><div class="inp" data-fill="64"><span class="ph">kg</span></div></div>
+                  <div class="field"><label>Versicherungsstatus</label><div class="inp sel" id="ana-ins"><span class="ph">Bitte wählen</span></div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 14-7 7-7-7a5 5 0 0 1 7-7 5 5 0 0 1 7 7z"/></svg><h4>Allergien &amp; Medikamente</h4></div>
+                <div class="grid2">
+                  <div class="field ocr"><label>Allergien</label><div class="inp" data-fill="Penicillin"><span class="ph">Allergien</span></div></div>
+                  <div class="field ocr"><label>Medikamente</label><div class="inp" data-fill="Folsäure, Eisen"><span class="ph">Medikamente</span></div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><h4>Impfungen &amp; Infektionen</h4></div>
+                <div class="grid3">
+                  <div class="field ocr"><label>Röteln-Titer</label><div class="inp" data-fill="positiv / 128"><span class="ph">—</span></div></div>
+                  <div class="field ocr"><label>Blutgruppe / Rhesus</label><div class="inp" data-fill="AB positiv"><span class="ph">—</span></div></div>
+                  <div class="field ocr"><label>Chlamydien</label><div class="inp" data-fill="negativ"><span class="ph">—</span></div></div>
+                </div>
+                <div class="btnrow"><button class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück</button><button class="btn-next" id="weiter-ana">Weiter <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+              </div>
+
+              <!-- Schwangerschaft -->
+              <div class="panel" data-panel="schwangerschaft">
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><h4>Terminbestimmung</h4></div>
+                <div class="grid2">
+                  <div class="field ocr"><label>Letzte Periode (1. Tag)</label><div class="inp date" data-fill="04/07/2026"><span class="dv">mm/dd/yyyy</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div></div>
+                  <div class="field ocr"><label>Errechneter Entbindungstermin (ET)</label><div class="inp date" data-fill="01/11/2027"><span class="dv">mm/dd/yyyy</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div></div>
+                </div>
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.35-9-8.5C1.5 8.5 4 5 7.5 5c2 0 3.5 1.5 4.5 3 1-1.5 2.5-3 4.5-3C20 5 22.5 8.5 21 12.5 19 16.65 12 21 12 21z"/></svg><h4>Aktuelle Schwangerschaft</h4></div>
+                <div class="grid3">
+                  <div class="field ocr"><label>Schwangerschaftswoche</label><div class="inp" data-fill="SSW 14"><span class="ph">SSW</span></div></div>
+                  <div class="field ocr"><label>Anzahl Feten</label><div class="inp" data-fill="1 (Einling)"><span class="ph">—</span></div></div>
+                  <div class="field"><label>Risikoschwangerschaft</label><div class="inp sel">Nein</div></div>
+                </div>
+                <div class="btnrow"><button class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück</button><button class="btn-next" id="weiter-sw">Weiter <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+              </div>
+
+              <!-- Einverständnis -->
+              <div class="panel" data-panel="einverstaendnis">
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><h4>Einverständniserklärung</h4></div>
+                <p class="hint">Bitte führen Sie die Institutionen, Ärztinnen und Ärzte auf, von denen die LMU Frauenklinik medizinische Informationen anfordern darf (Entbindung von der Schweigepflicht).</p>
+                <div class="grid2" style="margin-bottom:6px">
+                  <div class="toggle-row"><span class="lbl">Frauenärztin / Frauenarzt in die Erklärung aufnehmen</span><div class="tgl-right"><span class="switch" id="tgl-fa"><span class="knob"></span></span><span class="tgl-state">Nein</span></div></div>
+                  <div class="toggle-row"><span class="lbl">Hausärztin / Hausarzt in die Erklärung aufnehmen</span><div class="tgl-right"><span class="switch" id="tgl-ha"><span class="knob"></span></span><span class="tgl-state">Nein</span></div></div>
+                </div>
+                <div class="entry" id="entry-mw">
+                  <div class="eh">Eintrag #1</div>
+                  <div class="trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+                  <div class="grid3">
+                    <div class="field"><label>Art der Einrichtung</label><div class="inp sel">Hebamme</div></div>
+                    <div class="field"><label>Name der Institution / Ärztin / Arzt</label><div class="inp">Hebamme Maria Schulz</div></div>
+                    <div class="field"><label>Telefon / Fax</label><div class="inp">089 7654321</div></div>
+                  </div>
+                  <div class="field" style="margin-top:12px"><label>Adresse</label><div class="inp">Schellingstr. 5, 80799 München</div></div>
+                </div>
+                <button class="addbtn" id="add-inst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Institution / Arzt hinzufügen</button>
+
+                <div class="sec-h" style="margin-top:22px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><h4>Vorschau der Einverständniserklärung</h4></div>
+                <div class="cdoc">
+                  <h2>Einwilligung zur Anforderung und Übermittlung von Gesundheitsdaten sowie Entbindung von der ärztlichen Schweigepflicht</h2>
+                  <div class="org">LMU Frauenklinik, Klinikum der Universität München</div>
+                  <p>Hiermit erkläre ich, Maja Schneider, geboren am 14.8.1982, mich damit einverstanden, dass die LMU Frauenklinik zum Zweck meiner Behandlung medizinische Informationen bei den nachfolgend genannten Stellen anfordern und diese die entsprechenden Unterlagen übermitteln dürfen. Insoweit entbinde ich die genannten Stellen von ihrer ärztlichen Schweigepflicht.</p>
+                  <p><b>Auskunftgebende Stellen:</b></p>
+                  <ul>
+                    <li id="li-ha">Hausarzt / Hausärztin: Dr. med. Anna Weber, Leopoldstr. 12, 80802 München, Tel.: 089 1234567</li>
+                    <li id="li-mw">Hebamme Maria Schulz (Hebamme), Schellingstr. 5, 80799 München, Tel.: 089 7654321</li>
+                  </ul>
+                  <p id="consentEmpty" style="color:var(--gray-400);font-style:italic">Noch keine Stellen ausgewählt — aktivieren Sie oben die gewünschten Einträge.</p>
+                  <p>Die übermittelten Daten dürfen ausschließlich für meine medizinische Versorgung in der LMU Frauenklinik verwendet werden. Sie werden vertraulich nach den Bestimmungen der ärztlichen Schweigepflicht und der DSGVO verarbeitet.</p>
+                  <div class="sig-lines">
+                    <div class="col"><div class="val">München, 15.7.2026</div><div class="line">Ort, Datum</div></div>
+                    <div class="col"><div class="sig-mini" id="sigMini"><svg viewBox="0 0 220 64" preserveAspectRatio="xMidYMax meet"><path d="M14 46 C14 20 22 14 27 30 C31 42 29 52 26 52 C22 52 24 32 33 24 C41 17 51 25 51 42 C51 54 58 54 64 44 C70 35 68 20 74 20 C80 20 79 48 84 54 C91 62 102 54 108 34 C114 18 121 42 138 34 C158 25 178 40 206 30" fill="none" stroke="#065f46" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="line">Unterschrift der Patientin</div></div>
+                  </div>
+                </div>
+                <div class="btnrow"><button class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück</button>
+                  <div style="display:flex;gap:12px">
+                    <button class="btn-sign" id="btnSign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg> Unterschreiben</button>
+                    <button class="btn-next" id="weiter-ev">Weiter <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Zusammenfassung -->
+              <div class="panel" data-panel="zusammenfassung">
+                <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><h4>Zusammenfassung Ihrer Angaben</h4></div>
+                <p class="hint">Bitte prüfen Sie alle Angaben vor dem Abschluss.</p>
+                <div class="sum-grid">
+                  <div class="sum-sec">
+                    <div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Persönliche Daten</div>
+                    <div class="sum-row"><span class="k">Name</span><span class="v">Maja Schneider</span></div>
+                    <div class="sum-row"><span class="k">Geburtsdatum</span><span class="v">14.08.1982</span></div>
+                    <div class="sum-row"><span class="k">Adresse</span><span class="v">80333 München</span></div>
+                    <div class="sum-row"><span class="k">Mobil</span><span class="v">+49 171 2345678</span></div>
+                  </div>
+                  <div class="sum-sec">
+                    <div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/></svg> Schwangerschaft</div>
+                    <div class="sum-row"><span class="k">Letzte Periode</span><span class="v">07.04.2026</span></div>
+                    <div class="sum-row"><span class="k">Errechneter ET</span><span class="v">11.01.2027</span></div>
+                    <div class="sum-row"><span class="k">Aktuell</span><span class="v">SSW 14 · Einling</span></div>
+                  </div>
+                  <div class="sum-sec">
+                    <div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-4 8a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-8V3"/></svg> Laborwerte</div>
+                    <div class="sum-cnt">7 Einträge:</div>
+                    <div class="sum-entry">Blutgruppe / Rhesus · AB positiv · Protokoll LAB-25-0312</div>
+                    <div class="sum-entry">Röteln-Titer · positiv / 128 · 2 Impfungen nachgewiesen</div>
+                    <div class="sum-entry">Chlamydien · negativ · 2025-10-13</div>
+                  </div>
+                  <div class="sum-sec">
+                    <div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> Einverständniserklärung</div>
+                    <div class="sum-cnt">1 Eintrag:</div>
+                    <div class="sum-entry">Hebamme · Hebamme Maria Schulz · Schellingstr. 5, 80799 München · Tel: 089 7654321</div>
+                    <div class="sum-row"><span class="k">Unterschrift</span><span class="v" style="color:var(--em-600)">✓ erfasst</span></div>
+                  </div>
+                </div>
+                <div class="btnrow"><button class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück</button>
+                  <button class="btn-submit" id="btnSubmit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Registrierung abschließen</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== PREGNANCY PAGE ===== -->
+        <section id="pregnancy" class="container" style="display:none">
+          <div class="backlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück zum Portal</div>
+          <div class="h-center"><h1 class="page-title">Ihre Schwangerschaft</h1><p class="page-sub">Verfolgen Sie die Entwicklung Ihres Babys Woche für Woche und behalten Sie alle Aufgaben aus dem Mutterpass im Blick.</p></div>
+          <div class="hero">
+            <div class="top">
+              <div class="l">
+                <div class="fruit">🍑</div>
+                <div><div class="ssw">SSW 14 <span class="tri">2. Trimester</span></div><div class="sub">So groß wie: Pfirsich</div></div>
+              </div>
+              <div class="stepper"><button>−</button><div class="num">14</div><button id="ssw-plus">+</button></div>
+            </div>
+            <div class="bar"><div class="f"></div></div>
+          </div>
+          <div class="tasklist-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><h4>Mutterpass-Zeitachse</h4></div>
+          <div class="taskgrid">
+            <div class="taskcard"><div class="cat"><span>Ultraschall</span><span class="wk">SSW 9–12</span></div><h5>Ultraschall-Screening I</h5><p>Erstes Screening (8+0 bis 11+6 SSW) zur Bestätigung von Vitalität und Termin.</p><button class="tb book">Termin vereinbaren <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+            <div class="taskcard hot"><div class="cat"><span>Ultraschall</span><span class="wk">ab SSW 20</span></div><h5>Ultraschall-Screening II</h5><p>Zweites Screening (19+0 bis 21+6 SSW) mit Organscreening.</p><button class="tb book" id="btn-us2">Termin vereinbaren <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+            <div class="taskcard"><div class="cat"><span>Labor</span><span class="wk">SSW 24–28</span></div><h5>Schwangerschaftsdiabetes-Vortest</h5><p>Glukose-Screening (50g) zwischen 24+0 und 27+6 SSW.</p><button class="tb book">Termin vereinbaren <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+            <div class="taskcard"><div class="cat"><span>Klinik</span><span class="wk">SSW 30–36</span></div><h5>Vorstellung in der Geburtsklinik</h5><p>Anmeldung und Beratung zum Geburtsmodus in der LMU Frauenklinik.</p><button class="tb book">Termin vereinbaren <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+          </div>
+        </section>
+
+        <!-- ===== KIND PAGE ===== -->
+        <section id="kind" class="container" style="display:none">
+          <div class="backlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Zurück zum Portal</div>
+          <div class="h-center"><h1 class="page-title">Ihr Kind</h1><p class="page-sub">Alle Früherkennungsuntersuchungen (U1 bis U9) aus dem gelben Kinderuntersuchungsheft, mit voraussichtlichen Terminen rund um Ihren Entbindungstermin.</p></div>
+          <div class="kbook">
+            <div class="kh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><h3>Das gelbe Kinderuntersuchungsheft</h3></div>
+            <p>Nach der Geburt begleitet Ihr Kind das gelbe Heft mit den Früherkennungsuntersuchungen U1 bis U9 nach der Kinder-Richtlinie des G-BA. Sie erhalten es zur Geburt in der Klinik. Bringen Sie es bitte zu jedem Untersuchungstermin mit.</p>
+            <span class="term"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Voraussichtlicher Geburtstermin: 11.01.2027</span>
+          </div>
+          <div class="utl">
+            <div class="urow"><div class="ubadge">U1</div><div class="ucard"><div class="ut"><span class="when">direkt nach der Geburt</span><span class="date">ca. 11.01.2027</span></div><h5>Neugeborenen-Erstuntersuchung</h5><p>Erste Untersuchung unmittelbar nach der Geburt im Kreißsaal.</p></div></div>
+            <div class="urow"><div class="ubadge">U2</div><div class="ucard"><div class="ut"><span class="when">3. bis 10. Lebenstag</span><span class="date">ca. 14. bis 21.01.2027</span></div><h5>Untersuchung am 3. bis 10. Lebenstag</h5><p>Eingehende körperliche Untersuchung mit Neugeborenen-Screenings.</p></div></div>
+            <div class="urow"><div class="ubadge">U3</div><div class="ucard"><div class="ut"><span class="when">4. bis 5. Lebenswoche</span><span class="date">ca. 03. bis 16.02.2027</span></div><h5>Untersuchung in der 4. bis 5. Lebenswoche</h5><p>Hüft-Ultraschall und erste Kontrolle der Entwicklung.</p></div></div>
+            <div class="urow"><div class="ubadge">U4</div><div class="ucard"><div class="ut"><span class="when">3. bis 4. Lebensmonat</span><span class="date">ca. 04. bis 06.2027</span></div><h5>Untersuchung im 3. bis 4. Lebensmonat</h5><p>Erste Impfungen sowie Kontrolle von Motorik, Sehen und Hören.</p></div></div>
+            <div class="urow"><div class="ubadge">U5</div><div class="ucard"><div class="ut"><span class="when">6. bis 7. Lebensmonat</span><span class="date">ca. 07. bis 09.2027</span></div><h5>Untersuchung im 6. bis 7. Lebensmonat</h5><p>Fokus auf Entwicklungsverzögerungen, Sehtests und Beweglichkeit.</p></div></div>
+          </div>
+        </section>
+      </div><!-- /scroll -->
+
+      <!-- ===== overlays ===== -->
+      <div id="scanov">
+        <div class="scan-card">
+          <div class="scan-anim">
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></div>
+            <div class="skel w1"></div><div class="skel w2"></div><div class="skel w3"></div>
+            <div class="scanline"></div>
+          </div>
+          <h3>Mutterpass wird gelesen…</h3>
+          <p>4 Seite(n) werden analysiert. Erkannte Angaben werden anschließend automatisch in das Formular übernommen.</p>
+        </div>
+      </div>
+
+      <div id="sigModal">
+        <div class="sig-card">
+          <div class="sc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></svg><h3>Unterschrift</h3><span class="sc-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div>
+          <p class="sc-d">Bitte unterschreiben Sie mit dem Finger oder der Maus im Feld unten.</p>
+          <div class="sig-pad"><svg viewBox="0 0 400 150" preserveAspectRatio="none"><path id="sigPath" d=""/></svg></div>
+          <div class="sig-foot">
+            <span class="sig-ok" id="sigOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> Unterschrift erfasst</span>
+            <button class="sig-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Löschen</button>
+          </div>
+          <button class="sig-done" id="sigApply">Fertig</button>
+        </div>
+      </div>
+
+      <div id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> Registrierung erfolgreich gespeichert!</div>
+    </div><!-- /viewport -->
+
+    <div id="cursor"><svg viewBox="0 0 24 24" fill="#fff" stroke="#1f2937" stroke-width="1.5"><path d="M5.5 3.2 19 12l-6 1.3 3.2 6.2-2.6 1.3-3.2-6.2L5.5 19z"/></svg><span class="ripple"></span></div>
+    <button id="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg> Replay</button>
+  </div>
+</div>
+
+<script>
+const MUTTERPASS_IMG = "data:image/jpeg;base64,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";
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const cursor = $('#cursor');
+const scroll = $('#scroll');
+const STAGE_W=1440, STAGE_H=810;
+
+/* scale the stage to fit the window */
+function fit(){
+  const s = Math.min(window.innerWidth/STAGE_W, window.innerHeight/STAGE_H);
+  stage.style.transform = `scale(${s})`;
+  stage.dataset.scale = s;
+  stage.style.left = ((window.innerWidth-STAGE_W*s)/2)+'px';
+  stage.style.top = ((window.innerHeight-STAGE_H*s)/2)+'px';
+}
+window.addEventListener('resize', fit); fit();
+
+/* remember placeholders for reset */
+document.querySelectorAll('#registration .inp').forEach(i=>{const ph=i.querySelector('.ph'); if(ph) i.dataset.ph=ph.textContent;});
+
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+let runId = 0;
+function wait(ms){ const id=runId; return sleep(ms).then(()=>{ if(id!==runId) throw 'cancelled'; }); }
+
+function moveTo(sel, dur=900){
+  const el = typeof sel==='string'?$(sel):sel;
+  if(!el) return Promise.resolve();
+  const s = parseFloat(stage.dataset.scale);
+  const sr = stage.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const x = (r.left - sr.left)/s + (r.width/s)/2;
+  const y = (r.top - sr.top)/s + (r.height/s)/2;
+  cursor.style.transitionDuration = (dur/1000)+'s';
+  cursor.style.transform = `translate(${x}px,${y}px)`;
+  return wait(dur);
+}
+function click(){
+  cursor.classList.remove('click'); void cursor.offsetWidth; cursor.classList.add('click');
+  return wait(360);
+}
+function setUrl(u){ $('#url').lastChild.textContent=' '+u; }
+
+/* eased scroll of the #scroll container, resolves when finished */
+function animScroll(target, dur=800){
+  target = Math.max(0, target);
+  const start=scroll.scrollTop, id=runId; let t0=null;
+  return new Promise(res=>{
+    if(Math.abs(target-start)<2) return res();
+    function step(now){
+      if(id!==runId) return res();
+      if(t0===null) t0=now;
+      const k=Math.min(1,(now-t0)/dur);
+      const e=k<0.5 ? 4*k*k*k : 1-Math.pow(-2*k+2,3)/2;
+      scroll.scrollTop=start+(target-start)*e;
+      if(k<1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+/* scroll so an element sits centred in the viewport, then settle */
+async function bringIntoView(sel, dur=650){
+  const el = typeof sel==='string'?$(sel):sel; if(!el) return;
+  const s = parseFloat(stage.dataset.scale);
+  const cr = scroll.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const elTop = scroll.scrollTop + (r.top - cr.top)/s;
+  const elH = r.height/s;
+  const vh = scroll.clientHeight;
+  let target = elTop - vh/2 + elH/2;
+  target = Math.max(0, Math.min(target, scroll.scrollHeight - vh));
+  await animScroll(target, dur);
+  await wait(90);
+}
+/* scroll the element into view (unless scroll:false), then move + click on it */
+async function moveClick(sel, dur=800, opts={}){
+  const el = typeof sel==='string'?$(sel):sel; if(!el) return;
+  if(opts.scroll!==false) await bringIntoView(el, opts.sms||650);
+  await moveTo(el, dur);
+  await click();
+}
+function setProgress(pct, step){
+  $('#progFill').style.width=pct+'%';
+  $('#progPct').textContent=pct+'% abgeschlossen';
+  if(step) $('#progStep').textContent=step;
+}
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.dataset.panel===name));
+}
+function markTabDone(name){ const c=document.querySelector(`.chk[data-chk="${name}"]`); if(c) c.style.display='inline-block'; }
+
+/* OCR autofill — fills the value, no highlight/badge */
+function fillField(field){
+  const inp = field.querySelector('.inp'); const val = inp.dataset.fill;
+  if(inp.classList.contains('date')){ inp.querySelector('.dv').textContent=val; inp.classList.add('filled'); }
+  else inp.innerHTML = val;
+  inp.classList.add('filled');
+}
+async function fillPanel(name, stagger=80){
+  const fields = document.querySelectorAll(`.panel[data-panel="${name}"] .field.ocr`);
+  for(const f of fields){ fillField(f); await wait(stagger); }
+}
+function fillPanelInstant(name){
+  document.querySelectorAll(`.panel[data-panel="${name}"] .field.ocr`).forEach(fillField);
+}
+async function typeInto(sel, text, cps=42){
+  const el=$(sel); if(!el) return;
+  el.classList.add('filled'); el.textContent='';
+  for(const ch of text){ el.textContent+=ch; await wait(1000/cps); }
+}
+function setSwitch(id, on){
+  const t=$(id); t.classList.toggle('on', on);
+  t.parentElement.parentElement.querySelector('.tgl-state').textContent = on?'Ja':'Nein';
+}
+/* one continuous cursive "name" stroke, drawn with the pen following the tip */
+function drawSignature(dur=1700){
+  const path=$('#sigPath');
+  const d="M28 108 C28 46 46 30 56 60 C64 84 60 112 54 112 C48 112 51 66 70 48 "+
+          "C86 33 106 47 106 84 C106 108 122 108 134 88 C146 70 142 40 154 40 "+
+          "C166 40 164 98 174 110 C188 126 210 112 222 74 C234 40 226 26 238 26 "+
+          "C250 26 246 116 232 138 C224 150 204 146 206 126 C207 112 230 112 262 92 "+
+          "C300 68 330 84 372 60";
+  path.setAttribute('d', d);
+  let len=0; try{ len=path.getTotalLength(); }catch(e){}
+  path.style.strokeDasharray=len; path.style.strokeDashoffset=len;
+  const id=runId; let t0=null, done=false;
+  return new Promise(res=>{
+    const finish=()=>{ if(done) return; done=true; path.style.strokeDashoffset=0; res(); };
+    function step(now){
+      if(id!==runId||done) return;
+      if(t0===null) t0=now;
+      const k=Math.min(1,(now-t0)/dur);
+      path.style.strokeDashoffset=len*(1-k);
+      try{
+        const p=path.getPointAtLength(len*k), m=path.getScreenCTM();
+        if(m){
+          const sx=m.a*p.x+m.c*p.y+m.e, sy=m.b*p.x+m.d*p.y+m.f;
+          const s=parseFloat(stage.dataset.scale), sr=stage.getBoundingClientRect();
+          cursor.style.transitionDuration='0s';
+          cursor.style.transform=`translate(${(sx-sr.left)/s}px,${(sy-sr.top)/s}px)`;
+        }
+      }catch(e){}
+      if(k<1) requestAnimationFrame(step); else finish();
+    }
+    requestAnimationFrame(step);
+    sleep(dur+200).then(finish);
+  });
+}
+function showSection(id){
+  ['landing','registration','pregnancy','kind'].forEach(s=>{ $('#'+s).style.display = (s===id)?'block':'none'; });
+  scroll.scrollTop=0;
+}
+
+/* ---------------- timeline ---------------- */
+async function run(){
+  const myId = ++runId;
+  try{
+  /* reset */
+  $('#replay').classList.remove('show');
+  document.body.classList.remove('afterbirth');
+  $('#seg-preg').classList.add('on'); $('#seg-birth').classList.remove('on');
+  $('#preg-cards').style.display=''; $('#birth-cards').style.display='none';
+  $('#landing-sub').textContent='Ihr Portal rund um die Geburt in der LMU Frauenklinik: Vereinbaren Sie einen Termin, registrieren Sie sich oder begleiten Sie Ihre Schwangerschaft Woche für Woche.';
+  showSection('landing');
+  $('#hsub').textContent='Schwangerschaftsportal';
+  $('#card-reg').classList.remove('hl'); $('#card-preg').classList.remove('hl');
+  document.querySelectorAll('#birth-cards .card').forEach(c=>c.classList.remove('hl'));
+  $('#chips').className='chips'; $('#chips').innerHTML='';
+  $('#btnProc').className='btn-proc disabled'; $('#procTxt').textContent='Bilder verarbeiten (0)';
+  $('#ocrStatus').classList.remove('show');
+  $('#scanov').classList.remove('show'); $('#sigModal').classList.remove('show'); $('#toast').classList.remove('show');
+  setProgress(0,'Schritt 1 von 5'); $('#progFill').style.transition='none';
+  showTab('patientendaten');
+  document.querySelectorAll('.chk').forEach(c=>c.style.display='none');
+  document.querySelectorAll('#registration .field.ocr').forEach(f=>{
+    const inp=f.querySelector('.inp'); inp.classList.remove('filled');
+    if(inp.classList.contains('date')){ inp.querySelector('.dv').textContent='mm/dd/yyyy'; }
+    else inp.innerHTML='<span class="ph">'+(inp.dataset.ph||'')+'</span>';
+  });
+  ['#ha-name','#ha-adr','#ha-tel','#pd-mobile','#ana-ins'].forEach(id=>{const e=$(id); e.classList.remove('filled'); e.innerHTML='<span class="ph">'+(e.dataset.ph||'')+'</span>';});
+  setSwitch('#tgl-fa',false); setSwitch('#tgl-ha',false);
+  $('#entry-mw').classList.remove('show'); $('#li-ha').classList.remove('show'); $('#li-mw').classList.remove('show');
+  $('#consentEmpty').style.display=''; $('#sigMini').classList.remove('show');
+  const bs=$('#btnSign'); bs.classList.remove('done');
+  bs.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg> Unterschreiben';
+  $('#sigOk').classList.remove('show'); $('#sigPath').setAttribute('d','');
+  setUrl('schwangerschaftsportal.lmu-klinikum.de');
+  cursor.style.transitionDuration='0s'; cursor.style.transform='translate(720px,420px)';
+  await wait(60); $('#progFill').style.transition='';
+
+  /* 1. landing */
+  await wait(1100);
+  await bringIntoView('#card-reg',500);
+  await moveTo('#card-reg',1000); $('#card-reg').classList.add('hl');
+  await wait(250); await click(); await wait(300);
+
+  /* 2. registration page */
+  showSection('registration'); $('#hsub').textContent='Schwangerenregistrierung';
+  setUrl('schwangerschaftsportal.lmu-klinikum.de/registrierung');
+  cursor.style.transitionDuration='0s'; cursor.style.transform='translate(720px,150px)';
+  await wait(1300);
+
+  /* 3. upload scans */
+  await moveClick('#btnCam',800);
+  const chips=$('#chips'); chips.className='chips show';
+  for(let i=0;i<4;i++){
+    const c=document.createElement('span'); c.className='chip';
+    c.innerHTML=`<img src="${MUTTERPASS_IMG}"><span>mutterpass-seite-${i+1}.jpeg</span>`+
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+    chips.appendChild(c);
+    $('#btnProc').className='btn-proc'; $('#procTxt').textContent=`Bilder verarbeiten (${i+1})`;
+    await wait(320);
+  }
+  await wait(350);
+  await moveClick('#btnProc',800,{scroll:false});
+
+  /* 4. OCR scanning */
+  $('#btnProc').className='btn-proc'; $('#procTxt').innerHTML='<span class="spinner"></span> Wird erkannt…';
+  $('#scanov').classList.add('show');
+  await wait(3200);
+  $('#scanov').classList.remove('show');
+  $('#procTxt').textContent='Bilder verarbeiten (4)';
+
+  /* 5. OCR result + autofill */
+  $('#ocrStatus').classList.add('show');
+  await wait(500);
+  await bringIntoView('.tabwrap',900); await wait(400);
+  await fillPanel('patientendaten',90);
+  setProgress(31,'Schritt 1 von 5');
+  await wait(900);
+
+  /* 5b. add contact + Hausarzt (each scrolled into view first) */
+  await bringIntoView('#pd-mobile',700);
+  await moveTo('#pd-mobile',600); await typeInto('#pd-mobile','+49 171 2345678');
+  await bringIntoView('#ha-card',700);
+  await moveTo('#ha-name',600); await typeInto('#ha-name','Dr. med. Anna Weber');
+  await typeInto('#ha-adr','Leopoldstr. 12, 80802 München');
+  await typeInto('#ha-tel','089 1234567');
+  markTabDone('patientendaten');
+  setProgress(45,'Schritt 1 von 5');
+  await wait(500);
+
+  /* 6. Anamnese */
+  await moveClick('#weiter-pd',700);
+  showTab('anamnese'); scroll.scrollTop=0;
+  await wait(500);
+  await fillPanel('anamnese',90);
+  await bringIntoView('#ana-ins',600);
+  await moveTo('#ana-ins',600); $('#ana-ins').innerHTML='gesetzlich'; $('#ana-ins').classList.add('filled');
+  setProgress(60,'Schritt 2 von 5');
+  await wait(700);
+
+  /* 7. Schwangerschaft */
+  await moveClick('#weiter-ana',700);
+  showTab('schwangerschaft'); scroll.scrollTop=0;
+  await wait(500);
+  await fillPanel('schwangerschaft',110);
+  setProgress(72,'Schritt 3 von 5');
+  await wait(800);
+
+  /* 8. Einverständnis */
+  await moveClick('#weiter-sw',700);
+  showTab('einverstaendnis'); scroll.scrollTop=0;
+  await wait(500);
+  await moveClick('#tgl-ha',700);
+  setSwitch('#tgl-ha',true); $('#consentEmpty').style.display='none'; $('#li-ha').classList.add('show');
+  await wait(800);
+  await moveClick('#add-inst',700);
+  $('#entry-mw').classList.add('show'); $('#li-mw').classList.add('show');
+  setProgress(85,'Schritt 4 von 5');
+  await wait(1000);
+
+  /* 9. signature */
+  await moveClick('#btnSign',700);
+  $('#sigModal').classList.add('show');
+  await wait(500);
+  await drawSignature(1700);
+  $('#sigOk').classList.add('show');
+  await wait(500);
+  await moveTo('#sigApply',700); await click();
+  $('#sigModal').classList.remove('show');
+  $('#sigMini').classList.add('show');
+  const b2=$('#btnSign'); b2.classList.add('done');
+  b2.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Unterschrift ändern';
+  markTabDone('einverstaendnis');
+  await wait(900);
+
+  /* 10. Zusammenfassung + submit */
+  await moveClick('#weiter-ev',700);
+  showTab('zusammenfassung'); scroll.scrollTop=0;
+  setProgress(100,'Schritt 5 von 5');
+  await wait(1600);
+  await moveClick('#btnSubmit',900);
+  await wait(500);
+
+  /* 11. success */
+  $('#toast').classList.add('show');
+  await wait(2600);
+  $('#toast').classList.remove('show');
+
+  /* 12. pregnancy page */
+  showSection('landing'); $('#hsub').textContent='Schwangerschaftsportal';
+  setUrl('schwangerschaftsportal.lmu-klinikum.de');
+  cursor.style.transitionDuration='0s'; cursor.style.transform='translate(720px,420px)';
+  await wait(700);
+  await bringIntoView('#card-preg',400);
+  await moveTo('#card-preg',900); $('#card-preg').classList.add('hl');
+  await wait(250); await click(); await wait(300);
+  showSection('pregnancy'); $('#hsub').textContent='Ihre Schwangerschaft';
+  setUrl('schwangerschaftsportal.lmu-klinikum.de/schwangerschaft');
+  cursor.style.transitionDuration='0s'; cursor.style.transform='translate(720px,160px)';
+  await wait(2400);
+  await moveClick('#btn-us2',900);
+  await wait(1600);
+
+  /* 13. after birth → Kind */
+  showSection('landing'); $('#hsub').textContent='Schwangerschaftsportal';
+  setUrl('schwangerschaftsportal.lmu-klinikum.de');
+  cursor.style.transitionDuration='0s'; cursor.style.transform='translate(720px,220px)';
+  await wait(600);
+  await moveClick('#seg-birth',800);
+  document.body.classList.add('afterbirth');
+  $('#seg-preg').classList.remove('on'); $('#seg-birth').classList.add('on');
+  $('#preg-cards').style.display='none'; $('#birth-cards').style.display='';
+  $('#landing-sub').textContent='Ihr Portal nach der Geburt: Behalten Sie die U-Untersuchungen Ihres Kindes im Blick und rufen Sie Ihre Befunde ab.';
+  await wait(1500);
+  const kcard=$('#birth-cards .card');
+  await bringIntoView(kcard,400);
+  await moveTo(kcard,900); kcard.classList.add('hl');
+  await wait(250); await click(); await wait(300);
+  showSection('kind'); $('#hsub').textContent='Ihr Kind';
+  setUrl('schwangerschaftsportal.lmu-klinikum.de/kind');
+  cursor.style.transitionDuration='0s'; cursor.style.transform='translate(720px,190px)';
+  await wait(1500);
+  await bringIntoView('.urow:nth-child(4)',1300);
+  await wait(1400);
+
+  $('#replay').classList.add('show');
+  }catch(e){ if(e!=='cancelled') console.error(e); }
+}
+
+$('#replay').addEventListener('click', ()=>{ run(); });
+window.addEventListener('load', fit);
+run();
+</script>
+</body>
+</html>

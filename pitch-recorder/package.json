@@ -1,0 +1,18 @@
+{
+  "name": "pitch-recorder",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Automated pitch-video recording of the live Mutterpass portal (node_modules is symlinked to ../../demo_deprecated/recorder/node_modules; run `npm install` here only as a fallback, it replaces the symlink)",
+  "scripts": {
+    "preflight": "node --input-type=module -e \"const m = await import('./lib/preflight.mjs'); await m.preflight();\"",
+    "dry-run": "node record-pitch.mjs --dry-run",
+    "record": "node record-pitch.mjs",
+    "demo:dry-run": "node record-demo.mjs --dry-run",
+    "demo:record": "node record-demo.mjs"
+  },
+  "dependencies": {
+    "puppeteer": "^19.0.0",
+    "puppeteer-screen-recorder": "^3.0.6"
+  }
+}
